@@ -1,0 +1,36 @@
+# campaign.conf — fill this per campaign. The framework is metric-agnostic; YOU define the judge here.
+# Copy to campaign.conf and edit. Sourced by all campaign_* scripts. No hardcoded paths anywhere else.
+
+# ---- project ----
+PROJECT_ROOT="$HOME/path/to/your/project"        # absolute root of your project
+PYTHON="python3"                                   # interpreter used by the helper lib
+
+# ---- the experiment (Claude runs this; it MUST write <round_dir>/results.json per the schema in METHODOLOGY) ----
+# $ROUND_DIR is exported by the hook. Your command can be any script that runs the experiment and emits results.json.
+EXPERIMENT_CMD='bash scripts/run_experiment.sh --out "$ROUND_DIR/results.json"'
+
+# ---- the judge (metric-agnostic) ----
+JUDGE_METRIC="metric"            # the field in results.json cells[*] that decides approve (e.g. throughput, latency, accuracy)
+JUDGE_DIRECTION="higher"         # higher | lower  (is bigger better, or smaller?)
+PRIMARY_CELL=""                  # optional: the cell whose improvement drives 'approve' (blank = any/aggregate)
+BAND="0.02"                      # significance band (fraction). A change must clear this to count as improved/regressed.
+
+# ---- correctness gate (optional; hard pass/fail before the metric is even considered) ----
+CORRECTNESS_REQUIRED="0"         # 1 = require cells[*].correct == true, else revert. 0 = no correctness gate.
+
+# ---- noise handling (the big one — see docs/LESSONS.md #1) ----
+NOISY_DEFAULT_REPS="3"           # a noisy cell needs >= this many reps (median) to count as improved/regressed
+NOISY_CELLS=""                   # space-separated cell_keys that are noisy (need the median rule). Blank = none.
+                                 # e.g. NOISY_CELLS="configA/size4 configA/size8"
+
+# ---- profiling (Claude does it in the REAL environment; tell it HOW for your project) ----
+PROFILE_HINT='Profile the worst/relevant cell with your real tools (e.g. nsys/ncu, perf, a profiler script).
+Put artifacts in $ROUND_DIR/profile/ and confirm non-empty before stopping. Do NOT fake/skip it.'
+
+# ---- reviewer (Codex) ----
+CODEX_CMD='codex'                # the Codex CLI invocation (or a wrapper). Empty = skip auto-review (manual mode).
+CODEX_MODEL=""                   # optional model:effort
+CODEX_FULL_ACCESS="1"            # 1 = give Codex full access so it can independently re-run/spot-check (recommended)
+
+# ---- rollback manifest: source repos whose SHA to lock each round (space-separated abs paths) ----
+SOURCE_REPOS="$PROJECT_ROOT"
